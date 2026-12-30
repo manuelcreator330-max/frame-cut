@@ -1029,6 +1029,12 @@ mod tests {
         std::fs::write(dirs.data.join("releases.json"), RELEASES).expect("kept");
         let releases = recent_releases(&dirs).expect("reads");
         let _ = std::fs::remove_dir_all(&root);
+        // With no address to ask, updates are off: a list kept by some other
+        // build is not offered either.
+        if RELEASES_URL.is_none() {
+            assert!(releases.is_empty());
+            return;
+        }
         assert_eq!(releases[0].version, Version::new(0, 2, 6));
     }
 
