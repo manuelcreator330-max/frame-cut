@@ -519,10 +519,11 @@ export component CaptionsForm inherits VerticalLayout {
     init => { root.draft = root.data.text; }
 
         // The words typed, first; the switch under it takes them from a
-        // voice instead, and the script folds away while it is on.
-        if !root.data.running && !root.from-voice: DialogSection {
+        // voice instead. The script stays while it is on, for whoever has
+        // what the voice reads: spelled as written, timed as heard.
+        if !root.data.running: DialogSection {
             first: true;
-            title: I18n.t("common.script");
+            title: root.from-voice ? I18n.t("captions.scriptOptional") : I18n.t("common.script");
             // The switch's heading sits right under the box, as close to
             // it as this title is above it.
             foot: 4px;
@@ -565,9 +566,11 @@ export component CaptionsForm inherits VerticalLayout {
                 if root.draft == "" && !script.has-focus: Text {
                     x: 0;
                     y: script-box.pad-y;
-                    text: I18n.t("captions.typeWordsPutScreen");
+                    width: script-box.view-width;
+                    text: root.from-voice ? I18n.t("captions.scriptOfVoice") : I18n.t("captions.typeWordsPutScreen");
                     color: Theme.fg-dim;
                     font-size: Theme.fs-lg;
+                    wrap: word-wrap;
                 }
             }
         }

@@ -36,6 +36,7 @@ use crate::srt;
 use concat_host::caption_styles::CaptionPackage;
 use concat_host::captions::{Layout, LayoutChange};
 use concat_speech::JobStage;
+use concat_speech::script::{Astray, follow};
 use concat_speech::transcribe::Segment;
 use concat_speech::words::{Word, captions};
 
@@ -198,7 +199,9 @@ pub struct CaptionsPane {
     /// when the timeline has more than one, and a clip with sound selected
     /// since is still the one meant; see [`Self::every_now`].
     pub every: bool,
-    /// The script's words.
+    /// The script's words. With [`Self::from_voice`] on they are what the
+    /// voice reads, when there are any: the captions are spelled as they
+    /// are and timed as they are heard.
     pub text: String,
     /// Row in the installed transcriber list.
     pub model: usize,
@@ -224,6 +227,12 @@ pub struct CaptionsPane {
     /// its last clip is done, so a run over twelve clips is one lane and
     /// one undo step, as a run over one is.
     cues: Vec<Cue>,
+    /// The script the run follows, as it was when the run began; none, and
+    /// the captions are the words as heard.
+    script: Option<String>,
+    /// The words heard in each clip of a run that follows a script, laid
+    /// over it when the last clip is done: a script may run over several.
+    words: Vec<(Subject, Vec<Word>)>,
     /// The run's clips: how many, how many are finished, and how many of
     /// those could not be heard.
     total: usize,
@@ -333,6 +342,7 @@ impl CaptionsPane {
                 self.running = false;
                 self.queue.clear();
                 self.cues.clear();
+                self.words.clear();
                 self.open = false;
             }
             CaptionsMsg::Progress(stage) => self.pace.report(stage),
@@ -349,6 +359,23 @@ impl CaptionsPane {
                             self.running = false;
                             return;
                         };
+                        // A script is followed once every clip is heard.
+                        if self.script.is_some() {
+                            let words: Vec<Word> = segments
+                                .into_iter()
+                                .flat_map(|segment| segment.words)
+                                .collect();
+                            log::info!(
+                                "captions: heard {} words in the clip at {:.2} s",
+                                words.len(),
+                                subject.start
+                            );
+                            self.words.push((subject, words));
+                            self.done += 1;
+                            self.windows_done += windows;
+                            self.advance(studio);
+                            return;
+                        }
                         // Each caption with its words timed, where they
                         // were heard.
                         let layout = caption_layout(studio, self.split);
@@ -368,6 +395,7 @@ impl CaptionsPane {
                         self.running = false;
                         self.queue.clear();
                         self.cues.clear();
+                        self.words.clear();
                         self.open = false;
                         return;
                     }
@@ -868,6 +896,10 @@ impl CaptionsPane {
             return;
         }
         self.cues.clear();
+        self.words.clear();
+        self.script = Some(self.text.trim())
+            .filter(|script| !script.is_empty())
+            .map(str::to_owned);
         self.total = queue.len();
         self.done = 0;
         self.missed = 0;
@@ -897,6 +929,17 @@ impl CaptionsPane {
             }
         }
         self.running = false;
+        if let Err(astray) = self.follow_script(studio) {
+            log::warn!("captions: the script was not laid over what was heard: {astray:?}");
+            self.message = match astray {
+                Astray::Different => t("captions.scriptNotHeard"),
+                Astray::TooLong => t("captions.scriptTooLong"),
+            };
+            if !self.open && !self.shown {
+                studio.notify(&self.message, true);
+            }
+            return;
+        }
         let (base, scale) = caption_base(studio);
         let look = self.look();
         let look = (look.0, look.1 * scale);
@@ -936,6 +979,26 @@ impl CaptionsPane {
         } else {
             studio.notify(&tf("captions.addedCaptions", &[&count]), false);
         }
+    }
+
+    /// The run's cues, made of its script at the times its words were heard.
+    /// Nothing to do in a run without a script, or one that heard nothing.
+    fn follow_script(&mut self, studio: &Studio) -> Result<(), Astray> {
+        let Some(script) = self.script.take() else {
+            return Ok(());
+        };
+        let (subjects, heard_in): (Vec<Subject>, Vec<Vec<Word>>) =
+            std::mem::take(&mut self.words).into_iter().unzip();
+        if heard_in.iter().all(Vec::is_empty) {
+            return Ok(());
+        }
+        let layout = caption_layout(studio, self.split);
+        for (subject, words) in subjects.iter().zip(follow(&script, &heard_in)?) {
+            let lines: Vec<Heard> = captions(&words, layout).into_iter().map(heard).collect();
+            let cues = heard_cues(&lines, subject.clip, subject.start, subject.speed);
+            self.cues.extend(cues);
+        }
+        Ok(())
     }
 
     /// Starts the transcriber on one clip, or says why it cannot be.
