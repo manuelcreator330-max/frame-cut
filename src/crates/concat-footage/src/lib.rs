@@ -21,6 +21,7 @@
 //! planning from it is not, and can follow a slider as it is dragged.
 
 pub mod beat_edit;
+pub mod duck;
 pub mod edits;
 pub mod fillers;
 pub mod moments;

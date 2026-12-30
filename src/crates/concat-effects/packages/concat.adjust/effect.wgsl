@@ -9,9 +9,34 @@ struct Params {
     highlights: f32,
     whites: f32,
     blacks: f32,
+    clarity: f32,
     sharpen: f32,
     vignette: f32,
     fade: f32,
+    red_hue: f32,
+    red_saturation: f32,
+    red_lightness: f32,
+    orange_hue: f32,
+    orange_saturation: f32,
+    orange_lightness: f32,
+    yellow_hue: f32,
+    yellow_saturation: f32,
+    yellow_lightness: f32,
+    green_hue: f32,
+    green_saturation: f32,
+    green_lightness: f32,
+    aqua_hue: f32,
+    aqua_saturation: f32,
+    aqua_lightness: f32,
+    blue_hue: f32,
+    blue_saturation: f32,
+    blue_lightness: f32,
+    purple_hue: f32,
+    purple_saturation: f32,
+    purple_lightness: f32,
+    magenta_hue: f32,
+    magenta_saturation: f32,
+    magenta_lightness: f32,
     lift: vec3<f32>,
     gamma: vec3<f32>,
     gain: vec3<f32>,
@@ -37,6 +62,59 @@ fn lifted(encoded: vec3<f32>, by: f32) -> vec3<f32> {
     return select(moved, max(moved, vec3<f32>(0.0)), encoded >= vec3<f32>(0.0));
 }
 
+/// How far a colour is turned, made richer and made lighter by the eight
+/// bands, as shares of the knobs' ends: the two bands its hue is between
+/// share it, so a knob fades out where the next band's fades in.
+fn bands(d: vec3<f32>) -> vec3<f32> {
+    var knobs = array<vec3<f32>, 9>(
+        vec3<f32>(params.red_hue, params.red_saturation, params.red_lightness),
+        vec3<f32>(params.orange_hue, params.orange_saturation, params.orange_lightness),
+        vec3<f32>(params.yellow_hue, params.yellow_saturation, params.yellow_lightness),
+        vec3<f32>(params.green_hue, params.green_saturation, params.green_lightness),
+        vec3<f32>(params.aqua_hue, params.aqua_saturation, params.aqua_lightness),
+        vec3<f32>(params.blue_hue, params.blue_saturation, params.blue_lightness),
+        vec3<f32>(params.purple_hue, params.purple_saturation, params.purple_lightness),
+        vec3<f32>(params.magenta_hue, params.magenta_saturation, params.magenta_lightness),
+        vec3<f32>(params.red_hue, params.red_saturation, params.red_lightness),
+    );
+    var centres = array<f32, 9>(0.0, 30.0, 60.0, 120.0, 180.0, 240.0, 275.0, 320.0, 360.0);
+    let high = max(max(d.r, d.g), d.b);
+    let chroma = high - min(min(d.r, d.g), d.b);
+    if (chroma < 1e-4) {
+        return vec3<f32>(0.0);
+    }
+    var hue: f32;
+    if (high == d.r) {
+        hue = (d.g - d.b) / chroma;
+    } else if (high == d.g) {
+        hue = 2.0 + (d.b - d.r) / chroma;
+    } else {
+        hue = 4.0 + (d.r - d.g) / chroma;
+    }
+    hue = fract(hue / 6.0) * 360.0;
+    var i = 0;
+    for (var k = 1; k < 8; k++) {
+        if (hue >= centres[k]) {
+            i = k;
+        }
+    }
+    let share = smoothstep(centres[i], centres[i + 1], hue);
+    return mix(knobs[i], knobs[i + 1], share) / 100.0 * smoothstep(0.0, 0.2, chroma);
+}
+
+/// A colour with its band's knobs on it: turned about the axis of greys by
+/// up to 30 degrees, its distance from grey scaled, its level scaled.
+fn banded(d: vec3<f32>) -> vec3<f32> {
+    let by = bands(d);
+    if (all(by == vec3<f32>(0.0))) {
+        return d;
+    }
+    let a = radians(by.x * 30.0);
+    let axis = vec3<f32>(0.57735027);
+    let turned = d * cos(a) + cross(axis, d) * sin(a) + axis * dot(axis, d) * (1.0 - cos(a));
+    return mix(vec3<f32>(luma(turned)), turned, 1.0 + by.y) * exp2(by.z * 0.8);
+}
+
 fn effect(uv: vec2<f32>) -> vec4<f32> {
     let t = texel();
     let src = sample(uv);
@@ -57,6 +135,9 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     let s = params.saturation / 100.0;
     d = saturation(d, select((1.0 + s) * (1.0 + s), 1.0 + 2.0 * s, s > 0.0));
 
+    // Each band of colour by its own three knobs.
+    d = banded(d);
+
     // Shadows and highlights lift or crush their half of the range, blacks
     // and whites the extreme quarter of each, by the display level; fade
     // lifts the black and carries a level past white on past it.
@@ -73,6 +154,21 @@ fn effect(uv: vec2<f32>) -> vec4<f32> {
     // The wheels, then the curves, on the display level too.
     d = grade_wheels(d, params.lift, params.gamma, params.gain);
     d = grade_curves(d, params.luma, params.red, params.green, params.blue);
+
+    // Clarity: the same over a wide blur, a hundredth of the frame, and most
+    // on the midtones: edges of light and shade, not of detail.
+    if (params.clarity != 0.0) {
+        let reach = vec2<f32>(t.x / t.y, 1.0) * 0.012;
+        var wide = vec3<f32>(0.0);
+        for (var y: i32 = -1; y <= 1; y++) {
+            for (var x: i32 = -1; x <= 1; x++) {
+                wide += to_display(sample(uv + vec2<f32>(f32(x), f32(y)) * reach).rgb);
+            }
+        }
+        let shade = luma(to_display(src.rgb) - wide / 9.0);
+        let middle = 1.0 - pow(abs(2.0 * clamp(l, 0.0, 1.0) - 1.0), 2.0);
+        d = lifted(d, shade * middle * params.clarity / 100.0 * 0.9);
+    }
 
     // Sharpen: the picture's difference from a small blur of it, scaled.
     if (params.sharpen > 0.0) {

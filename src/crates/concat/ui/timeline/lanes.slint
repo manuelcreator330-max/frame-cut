@@ -5,7 +5,7 @@ import { Wave } from "../primitives/wave.slint";
 import { Theme } from "../theme/theme.slint";
 import { Fmt, Payload } from "../util.slint";
 import { Glyph, Icon } from "../icons.slint";
-import { ClipData, ClipKind, DropData, TimelineTool, TrackData } from "model.slint";
+import { ClipData, ClipKind, Compound, DropData, TimelineTool, TrackData } from "model.slint";
 import { ContextMenu, MenuItemData } from "../primitives/context-menu.slint";
 
 // The lanes: the ruler, the banded track stack, the clips on it, the playhead
@@ -38,6 +38,7 @@ global Paint {
             : kind == ClipKind.transition ? Theme.kind-transition
             : kind == ClipKind.shape ? Theme.kind-shape
             : kind == ClipKind.sound-layer ? Theme.kind-sound-layer
+            : kind == ClipKind.compound ? Theme.kind-compound
             : Theme.kind-video;
     }
     public pure function well(kind: ClipKind) -> color {
@@ -50,6 +51,7 @@ global Paint {
             : kind == ClipKind.transition ? Theme.kind-transition-well
             : kind == ClipKind.shape ? Theme.kind-shape-well
             : kind == ClipKind.sound-layer ? Theme.kind-sound-layer-well
+            : kind == ClipKind.compound ? Theme.kind-compound-well
             : Theme.kind-video-well;
     }
     /// The bars laid over the picture - a look, an effect, a grade, a
@@ -68,6 +70,7 @@ global Paint {
             : kind == ClipKind.transition ? Glyph.transition
             : kind == ClipKind.shape ? Glyph.shapes
             : kind == ClipKind.sound-layer ? Glyph.waveform
+            : kind == ClipKind.compound ? Glyph.layers
             : Glyph.film;
     }
 }
@@ -389,7 +392,8 @@ component Clip inherits Rectangle {
         // Before the frames arrive, a picture clip shows its kind's mark the
         // way a bin card does — faint and large, so it reads as a placeholder
         // and not as a badge.
-        if (root.item.kind == ClipKind.video || root.item.kind == ClipKind.image)
+        if (root.item.kind == ClipKind.video || root.item.kind == ClipKind.image
+                || root.item.kind == ClipKind.compound)
             && root.item.strip.frames == 0 && root.width > 40px: Icon {
             x: (parent.width - self.width) / 2;
             y: ((root.banded ? root.frames-h : parent.height) - self.height) / 2;
@@ -656,6 +660,13 @@ component Clip inherits Rectangle {
                     && root.tool == TimelineTool.select) {
                     root.clicked(self.mouse-x);
                 }
+            }
+        }
+
+        // A compound clip opens on what is inside it.
+        double-clicked => {
+            if (root.item.kind == ClipKind.compound && root.tool == TimelineTool.select) {
+                Compound.open(root.item.id);
             }
         }
 

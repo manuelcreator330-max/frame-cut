@@ -20,8 +20,9 @@
 /// A picture layer is one of three, by what its chain starts with, and a
 /// transition placed as a clip is a fourth bar of the same build: each wears
 /// its own colour, so a look, an effect, a grade and a transition are told
-/// apart on the lanes without opening one.
-export enum ClipKind { video, audio, image, text, filter, effect, adjustment, transition, shape, sound-layer }
+/// apart on the lanes without opening one. A compound clip is several clips
+/// made one, with a timeline of its own inside.
+export enum ClipKind { video, audio, image, text, filter, effect, adjustment, transition, shape, sound-layer, compound }
 
 /// What a press on a clip means. One tool since the razor went - a cut
 /// is made at the playhead, by B or the tray - and the type stays for the
@@ -328,6 +329,33 @@ export struct BackdropData {
     colour: color,
     /// the still's row in Backdrop.stills, -1 when it is not one of them
     still: int,
+}
+
+/// A compound clip's two verbs, asked for from the lanes and the inspector.
+export global Compound {
+    /// Shows the clips inside it on a tab of their own.
+    callback open(id: string);
+    /// Puts the clips inside it back in its place.
+    callback separate(id: string);
+}
+
+/// Music that makes way for a voice: the selected clip's level keyed down
+/// where somebody speaks in what plays with it. Rust listens and writes the
+/// keys.
+export global MusicDuck {
+    /// The selection has sound that can be brought down.
+    in property <bool> offered;
+    /// Its level rides keys, whoever put them there.
+    in property <bool> on;
+    /// How far the listening has got, 0 to 1; below 0 with none.
+    in property <float> progress: -1;
+    /// How far down: light, medium, strong. The window's, kept from clip to
+    /// clip as a tool's setting is.
+    in-out property <int> strength: 1;
+    /// Listens and brings the level down; stops the listening while it runs.
+    callback apply(strength: int);
+    /// Takes the keys off.
+    callback clear();
 }
 
 /// What fills the frame behind the main picture, and Fit and Fill.

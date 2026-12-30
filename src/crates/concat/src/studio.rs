@@ -65,11 +65,13 @@ fn colour_of_showing(doc: &Doc) -> model::ColorSpace {
 mod backdrop;
 mod beats;
 mod crop;
+mod ducking;
 mod masking;
 mod masks;
 use masking::{MaskFrame, MaskGrip};
 mod bin;
 mod chains;
+mod compound;
 mod consolidate;
 #[cfg(test)]
 mod copy_tests;
@@ -820,6 +822,8 @@ pub struct Models {
     pub audio_params: Rc<VecModel<AppliedParamData>>,
     /// The colour panel's knobs.
     pub adjust_params: Rc<VecModel<AppliedParamData>>,
+    /// Its knobs for one band of colour each, three a band.
+    pub adjust_bands: Rc<VecModel<AppliedParamData>>,
     /// The colour panel's wheels and curves, and the picture's chain's by
     /// link.
     pub adjust_wheels: Rc<VecModel<WheelData>>,
@@ -942,6 +946,7 @@ impl Models {
             transition_choices: Rc::new(VecModel::default()),
             audio_params: Rc::new(VecModel::default()),
             adjust_params: Rc::new(VecModel::default()),
+            adjust_bands: Rc::new(VecModel::default()),
             adjust_wheels: Rc::new(VecModel::default()),
             adjust_curves: Rc::new(VecModel::default()),
             visual_wheels: Rc::new(VecModel::default()),
@@ -1492,6 +1497,8 @@ pub struct Studio {
     reverse_jobs: HashMap<String, f32>,
     /// The merge of the selection being rendered, if one is.
     merging: Option<consolidate::Merging>,
+    /// The sounds being heard for the music to make way, if they are.
+    ducking: Option<ducking::Ducking>,
     /// The smart stroke being read, by the same name, while one is.
     region_job: Option<String>,
     /// The last smart stroke as the stage drew it, kept on screen from the
@@ -1568,6 +1575,7 @@ fn kind_of(doc: &Doc, item: &Item) -> ClipKind {
         // Drawn as a layer is - a span over the lanes beneath it, named for
         // its package, with no picture of its own - in a colour of its own.
         Kind::Transition => ClipKind::Transition,
+        Kind::Compound => ClipKind::Compound,
         // What the window has no panel for is drawn as footage is: a span
         // with a picture and a sound of its own.
         Kind::Video | Kind::Other => ClipKind::Video,
@@ -1952,6 +1960,7 @@ fn inspector_family(kind: Kind) -> u8 {
         Kind::Audio | Kind::SoundLayer => 4,
         Kind::Transition => 5,
         Kind::Other => 6,
+        Kind::Compound => 7,
     }
 }
 
@@ -2180,6 +2189,8 @@ fn command_kind(command: &Command) -> &'static str {
         Command::FreezeFrame { .. } => "Freeze frame",
         Command::MergeClips { .. } => "Merge",
         Command::ConsolidateClips { .. } => "Merge into one clip",
+        Command::CompoundClips { .. } => "Compound clip",
+        Command::SeparateCompound { .. } => "Separate compound clip",
         Command::RemoveClips { ripple: true, .. } => "Ripple delete",
         Command::RemoveClips { .. } => "Delete",
         Command::CutOut { .. } => "Cut out",
@@ -2557,6 +2568,52 @@ fn key_commands(item: ItemId, before: &Item, after: &Item) -> Vec<Command> {
     commands
 }
 
+/// The group of the colour panel's knobs for one band of colour each, as
+/// the adjust package's manifest names it.
+const BANDS: &str = "HSL";
+
+/// What the colour panel calls a knob. Its words are the interface's, not
+/// the package's: the panel is the app's own. A knob it has no words for
+/// goes by the manifest's.
+fn adjust_label(param: &concat_effects::Param) -> String {
+    let (band, knob) = match param.key.split_once('_') {
+        Some((band, knob)) if param.group == BANDS => (Some(band), knob),
+        _ => (None, param.key.as_str()),
+    };
+    let knob = match knob {
+        "temperature" => t("adjust.temperature"),
+        "tint" => t("adjust.tint"),
+        "saturation" => t("adjust.saturation"),
+        "exposure" => t("adjust.exposure"),
+        "brightness" => t("adjust.brightness"),
+        "contrast" => t("adjust.contrast"),
+        "highlights" => t("adjust.highlights"),
+        "shadows" => t("adjust.shadows"),
+        "whites" => t("adjust.whites"),
+        "blacks" => t("adjust.blacks"),
+        "clarity" => t("adjust.clarity"),
+        "sharpen" => t("adjust.sharpen"),
+        "fade" => t("adjust.fade"),
+        "vignette" => t("adjust.vignette"),
+        "hue" => t("adjust.hue"),
+        "lightness" => t("adjust.lightness"),
+        _ => return param.label.clone(),
+    };
+    let band = match band {
+        None => return knob,
+        Some("red") => t("adjust.red"),
+        Some("orange") => t("adjust.orange"),
+        Some("yellow") => t("adjust.yellow"),
+        Some("green") => t("adjust.green"),
+        Some("aqua") => t("adjust.aqua"),
+        Some("blue") => t("adjust.blue"),
+        Some("purple") => t("adjust.purple"),
+        Some("magenta") => t("adjust.magenta"),
+        Some(_) => return param.label.clone(),
+    };
+    format!("{band} · {knob}")
+}
+
 /// The colour panel's rows: the adjust package's parameters, at the values
 /// the clip's chain holds or at the defaults when the clip carries none.
 /// Every one can be keyed; `at` is the playhead's place on the clip's
@@ -2599,7 +2656,7 @@ fn adjust_rows(chain: &[&Effect], at: Option<Tick>) -> Vec<AppliedParamData> {
             AppliedParamData {
                 entry: -1,
                 key: param.key.as_str().into(),
-                label: param.label.as_str().into(),
+                label: adjust_label(param).into(),
                 group: param.group.as_str().into(),
                 unit: param.unit.as_str().into(),
                 min: param.min as f32,
@@ -2628,6 +2685,8 @@ struct Graded {
     changed: bool,
     wheels: bool,
     curves: bool,
+    /// A knob for one band of colour.
+    bands: bool,
     /// A knob, or a wheel, rides keys.
     keyed: bool,
 }
@@ -2660,6 +2719,7 @@ fn grade_of(chain: &[&Effect]) -> Graded {
         graded.keyed |= keyed;
         graded.wheels |= param.kind == ParamType::Wheel;
         graded.curves |= curve;
+        graded.bands |= param.group == BANDS;
     }
     graded
 }
@@ -3328,6 +3388,7 @@ impl Studio {
             enhance_tried: None,
             reverse_jobs: HashMap::new(),
             merging: None,
+            ducking: None,
             region_job: None,
             pending_stroke: None,
             tripped_strokes: HashSet::new(),
@@ -3919,6 +3980,24 @@ mod tests {
         assert_eq!((wheels[2].x, wheels[2].master), (0.25, -0.5));
         assert!(!wheels[2].keyable, "a stack's wheels take no keys");
         assert_eq!(curves[1].1.len(), 3, "the ends and the point put down");
+    }
+
+    /// The panel's page of colour bands counts on three knobs a band, bands
+    /// in the order of the wheel, each named with its band.
+    #[test]
+    fn the_adjust_panel_has_three_knobs_for_each_of_eight_bands() {
+        let rows = adjust_rows(&[], None);
+        let bands: Vec<&AppliedParamData> = rows.iter().filter(|row| row.group == BANDS).collect();
+        let keys: Vec<&str> = bands.iter().map(|row| row.key.as_str()).collect();
+        assert_eq!(keys.len(), 24);
+        assert_eq!(
+            keys[..3],
+            ["red_hue", "red_saturation", "red_lightness"],
+            "the first band"
+        );
+        assert_eq!(keys[15], "blue_hue", "the sixth");
+        assert!(bands.iter().all(|row| row.label.contains(" · ")));
+        assert!(rows.iter().any(|row| row.key == "clarity"));
     }
 
     /// A colour knob is a swatch in the stack, not a slider: at the chroma

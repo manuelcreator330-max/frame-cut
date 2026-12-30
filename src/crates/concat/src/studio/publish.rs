@@ -747,14 +747,16 @@ impl Studio {
         sync(&models.applied_audio, sound);
         sync(&models.audio_params, sound_params);
         let graded_clip = kind.is_some_and(graded);
-        sync(
-            &models.adjust_params,
-            if graded_clip {
-                adjust_rows(&effects, self.key_point().map(|(_, at)| at))
-            } else {
-                Vec::new()
-            },
-        );
+        // The knobs for one band of colour each have a page of their own.
+        let (bands, knobs) = if graded_clip {
+            adjust_rows(&effects, self.key_point().map(|(_, at)| at))
+                .into_iter()
+                .partition(|row| row.group == BANDS)
+        } else {
+            (Vec::new(), Vec::new())
+        };
+        sync(&models.adjust_bands, bands);
+        sync(&models.adjust_params, knobs);
 
         let grade = if graded_clip {
             grade_of(&effects)
@@ -765,7 +767,14 @@ impl Studio {
         panel.set_changed(grade.changed);
         panel.set_wheels_changed(grade.wheels);
         panel.set_curves_changed(grade.curves);
+        panel.set_shares(matches!(kind, Some(Kind::Video | Kind::Image)));
+        panel.set_bands_changed(grade.bands);
         panel.set_keyed(grade.keyed);
+        let (offered, on, progress) = self.duck_readout();
+        let music = app.global::<MusicDuck>();
+        music.set_offered(offered);
+        music.set_on(on);
+        music.set_progress(progress);
 
         // The wheels and curves: the chain's by link, the colour panel's
         // keyable at the playhead. Each curve's points go into the model

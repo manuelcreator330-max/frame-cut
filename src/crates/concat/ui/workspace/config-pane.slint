@@ -10,8 +10,8 @@ import { Pane, PaneBody, PaneScroll } from "pane.slint";
 import { PaneKind, PaneSwitcher } from "pane-switcher.slint";
 import { EffectData } from "../demo/effects-panel.slint";
 import {
-    AdjustPanel, AppliedEntryData, AppliedParamData, AudioPanel, BackgroundRows, BeatsPanel, ProcessorRows,
-    TransitionChoiceData,
+    AdjustPanel, AppliedEntryData, AppliedParamData, AudioPanel, BackgroundRows, BeatsPanel,
+    CompoundPanel, ProcessorRows, TransitionChoiceData,
     AnimatePanel, CatalogueEntryData, ChainChoiceData, ColourKnobData, EnhancePanel, FilterPanel, PresetStack,
     TransitionPanel, VideoPanel,
 } from "../inspector/clip-inspector.slint";
@@ -340,6 +340,8 @@ export component ConfigPane inherits Rectangle {
     property <bool> has-chain: root.applied-visual.length > 2
         || (root.applied-visual.length > 0 && !root.own-link(root.applied-visual[0].id))
         || (root.applied-visual.length > 1 && !root.own-link(root.applied-visual[1].id));
+    /// A compound clip gets its level, and the way into what it holds.
+    property <bool> is-compound: root.selected.kind == ClipKind.compound;
     property <[string]> tabs: root.selected.level-only ? ["Audio"]
         : root.is-text ? (root.has-chain ? ["Text", "Effects"] : ["Text"])
         : root.is-layer ? ["Filter"]
@@ -985,6 +987,9 @@ export component ConfigPane inherits Rectangle {
                     // A sound clip's speed sits in the panel's Playback,
                     // beside its fades and pitch. A picture's sound rides
                     // the picture's, set under Video › Basic.
+                    if root.is-compound && root.selected.batch < 2: CompoundPanel {
+                        clip-id: root.selected.id;
+                    }
                     AudioPanel {
                         selected: root.selected;
                         audio-tracks: root.audio-tracks;
@@ -996,7 +1001,7 @@ export component ConfigPane inherits Rectangle {
                     // they are chain links like any other, but they are the
                     // ones a sound clip usually needs, so they get a switch
                     // rather than a search.
-                    ProcessorRows {
+                    if !root.is-compound: ProcessorRows {
                         applied: root.applied-audio;
                         params: root.audio-params;
                         batch: root.selected.batch;

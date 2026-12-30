@@ -156,7 +156,7 @@ pub(crate) fn window_limits(m: &Model, item: &Item) -> (Option<Tick>, Option<Tic
 
 /// Every key the item holds moved on content time from `[from, from +
 /// old)` to `[from, from + new)`, keeping its share of the clip.
-fn rescale_keys(item: &mut Item, old: TickLen, new: TickLen) {
+pub(super) fn rescale_keys(item: &mut Item, old: TickLen, new: TickLen) {
     let from = item.offset;
     let at = |t: Tick| -> Tick {
         let into = (t - from).get();

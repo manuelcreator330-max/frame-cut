@@ -475,7 +475,12 @@ impl Ed<'_> {
             return refuse("A project keeps at least one timeline.");
         }
         if self.d.items.index().nesting(sequence).next().is_some() {
-            return refuse("That timeline is placed inside another; take it out of there first.");
+            // A compound clip's: its tab alone is closed.
+            if self.d.view.tabs.iter().all(|tab| *tab == sequence) {
+                return refuse("That timeline is placed inside another; open that one first.");
+            }
+            self.close_tab(sequence);
+            return Ok(());
         }
         for lane in lanes(self.d, sequence) {
             let on: Vec<ItemId> = self
@@ -491,6 +496,12 @@ impl Ed<'_> {
             self.d.lanes.remove(lane)?;
         }
         self.d.sequences.remove(sequence)?;
+        self.close_tab(sequence);
+        Ok(())
+    }
+
+    /// Takes a sequence's tab off, showing a neighbour if it was showing.
+    fn close_tab(&mut self, sequence: SequenceId) {
         let tabs = &mut self.d.view.tabs;
         let place = tabs.iter().position(|t| *t == sequence);
         tabs.retain(|t| *t != sequence);
@@ -503,10 +514,9 @@ impl Ed<'_> {
                 })
                 .or(tabs.first())
                 .copied()
-                .or_else(|| self.d.sequences.ids().next());
+                .or_else(|| self.d.sequences.ids().find(|id| *id != sequence));
             self.d.view.showing = next;
         }
-        Ok(())
     }
 
     /// `selectTimeline`.

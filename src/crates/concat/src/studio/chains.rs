@@ -354,6 +354,72 @@ impl Studio {
         self.edit_adjust_link(|link, _| link.params.clear());
     }
 
+    /// The shown clip's grade put on every other video and still of the
+    /// timeline, in place of theirs, as one undo step. Clips on locked lanes
+    /// stay as they are. A knob that rides keys goes over at its first key:
+    /// the ride is timed to this clip.
+    pub fn adjust_to_all(&mut self) {
+        self.flush_commit();
+        let Some(id) = self.edit_targets().first().cloned() else {
+            return;
+        };
+        let Some(clip) = self.clip(&id) else {
+            return;
+        };
+        let grade = doc_view::chain(&clip.effects)
+            .iter()
+            .find(|link| link.package == ADJUST_ID)
+            .map(|link| {
+                let mut params = link.params.clone();
+                for held in params.values_mut() {
+                    if let Some(first) = held.keys.first() {
+                        held.value = Some(first.value);
+                        held.keys.clear();
+                    }
+                }
+                params
+            });
+        let commands: Vec<Command> = self
+            .clips()
+            .into_iter()
+            .filter(|(other, clip)| {
+                *other != id
+                    && matches!(self.kind(clip), Kind::Video | Kind::Image)
+                    && !self.lane_locked(clip.lane)
+            })
+            .filter_map(|(other, clip)| {
+                let item = doc_view::parse::<ItemId>(&other)?;
+                let mut effects = doc_view::chain_owned(&clip.effects);
+                let held = effects.iter().position(|link| link.package == ADJUST_ID);
+                match (&grade, held) {
+                    (Some(params), Some(at)) => effects[at].params = params.clone(),
+                    (Some(params), None) => {
+                        let mut link = doc_view::new_effect(ADJUST_ID);
+                        link.params = params.clone();
+                        effects.insert(0, link);
+                    }
+                    (None, Some(at)) => {
+                        effects.remove(at);
+                    }
+                    (None, None) => return None,
+                }
+                Some(Command::UpdateClip {
+                    item,
+                    patch: ItemPatch {
+                        effects: Some(effects),
+                        ..ItemPatch::default()
+                    },
+                })
+            })
+            .collect();
+        if commands.is_empty() {
+            return;
+        }
+        let count = commands.len();
+        self.apply(Command::Batch { commands });
+        self.notify(&tf("adjust.appliedToAll", &[&count]), false);
+    }
+
     /// The colour panel's Compare, held or let go: the monitor draws the
     /// selected clips without their grade while it is held. Nothing in the
     /// project changes.

@@ -458,6 +458,7 @@ impl Studio {
         self.stabilize_retry.clear();
         self.failed_analyses.clear();
         self.cancel_voices();
+        self.cancel_ducking();
         self.region_job = None;
         self.picking = None;
         self.autosave.stop();

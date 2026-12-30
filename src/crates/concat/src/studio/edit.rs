@@ -256,7 +256,7 @@ impl Studio {
             TrackSize::Auto => {
                 let tallest = doc_view::on_lane(self.doc(), lane)
                     .map(|(_, item)| match self.kind(item) {
-                        Kind::Video | Kind::Image | Kind::Other => LANE_LARGE,
+                        Kind::Video | Kind::Image | Kind::Compound | Kind::Other => LANE_LARGE,
                         Kind::Audio => LANE_MEDIUM,
                         // A title is its name strip alone; a layer has no
                         // picture at all; a shape's name says what it is.

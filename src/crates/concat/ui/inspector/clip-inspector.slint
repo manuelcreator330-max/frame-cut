@@ -16,6 +16,7 @@ import {
 } from "../primitives/panel.slint";
 import { Button, Progress } from "../primitives/modal.slint";
 import { NumberField } from "../primitives/number-field.slint";
+import { Tip } from "../primitives/tooltip.slint";
 import { SegmentedControl } from "../primitives/segmented-control.slint";
 import { MotionPicker, MotionTiles } from "motion-picker.slint";
 import { Select } from "../primitives/select.slint";
@@ -50,7 +51,9 @@ import {
     BackdropData,
     ClipField,
     ClipKind,
+    Compound,
     Keyframes,
+    MusicDuck,
     SelectedClipData,
     SelectedTransitionData,
 } from "../timeline/model.slint";
@@ -3131,6 +3134,57 @@ export component AudioPanel inherits VerticalLayout {
         }
     }
 
+    // The music under a voice, brought down where somebody speaks and back
+    // up after: keys on this clip's level, which the fader above shows.
+    if !root.selected.level-only && MusicDuck.offered: Section {
+        SectionBody {
+            HorizontalLayout {
+                padding-left: Theme.pad;
+                padding-right: Theme.pad;
+                spacing: 8px;
+                min-height: Theme.h;
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: I18n.t("duck.title");
+                    color: Theme.fg;
+                    font-size: Theme.fs;
+                    font-weight: Theme.weight-title;
+                    vertical-alignment: center;
+                }
+                HelpButton { text: I18n.t("duck.hint"); }
+            }
+            Row {
+                label: I18n.t("duck.strength");
+                label-width: 108px;
+                SegmentedControl {
+                    options: [I18n.t("duck.light"), I18n.t("duck.medium"), I18n.t("duck.strong")];
+                    current: MusicDuck.strength;
+                    changed(index) => { MusicDuck.strength = index; }
+                }
+            }
+            HorizontalLayout {
+                padding-left: Theme.pad;
+                padding-right: Theme.pad;
+                spacing: 8px;
+
+                Button {
+                    block: true;
+                    horizontal-stretch: 1;
+                    primary: MusicDuck.progress < 0;
+                    label: MusicDuck.progress >= 0
+                        ? I18n.t1("duck.listening", Math.floor(MusicDuck.progress * 100))
+                        : I18n.t("duck.apply");
+                    clicked => { MusicDuck.apply(MusicDuck.strength); }
+                }
+                if MusicDuck.on && MusicDuck.progress < 0: Button {
+                    label: I18n.t("duck.clear");
+                    clicked => { MusicDuck.clear(); }
+                }
+            }
+        }
+    }
+
     // The rate and the pitch, together: whether the voice keeps its pitch
     // is a question about the rate. A sound clip's rate is set here; a
     // picture's sound rides its picture's, set under Video.
@@ -3155,6 +3209,38 @@ export component AudioPanel inherits VerticalLayout {
     }
 }
 
+/// A compound clip's own panel: what it is, and the way in and out of it.
+export component CompoundPanel inherits VerticalLayout {
+    in property <string> clip-id;
+
+    Section {
+        first: true;
+        SectionHeader { title: I18n.t("compound.title"); }
+        SectionBody {
+            Note { text: I18n.t("compound.hint"); }
+            HorizontalLayout {
+                padding-left: Theme.pad;
+                padding-right: Theme.pad;
+                spacing: 8px;
+
+                Button {
+                    block: true;
+                    horizontal-stretch: 1;
+                    primary: true;
+                    label: I18n.t("compound.open");
+                    clicked => { Compound.open(root.clip-id); }
+                }
+                Button {
+                    block: true;
+                    horizontal-stretch: 1;
+                    label: I18n.t("compound.separate");
+                    clicked => { Compound.separate(root.clip-id); }
+                }
+            }
+        }
+    }
+}
+
 /// The colour panel as a whole, beside its knobs: what of it is off its
 /// default, and the two verbs that are about all of it. A global because
 /// one selection has one grade, and Rust is its owner.
@@ -3163,12 +3249,24 @@ export global Grade {
     in property <bool> changed;
     in property <bool> wheels-changed;
     in property <bool> curves-changed;
+    in property <bool> bands-changed;
+    /// The knobs for one band of colour each: hue, saturation, lightness of
+    /// red, then of orange, yellow, green, aqua, blue, purple, magenta.
+    in property <[AppliedParamData]> bands;
+    /// The page of the panel that is up, kept from clip to clip.
+    in-out property <int> page;
+    /// The band whose knobs are up.
+    in-out property <int> band;
     /// A knob rides keys.
     in property <bool> keyed;
     /// Shows the clip as it is without its grade, for as long as it is on.
     callback compare(on: bool);
     /// Every knob, wheel and curve back to its default.
     callback reset();
+    /// The selection is a video or a still, whose grade others can be given.
+    in property <bool> shares;
+    /// This grade on every other video and still of the timeline.
+    callback to-all();
 }
 
 /// A button that does its thing for as long as it is held.
@@ -3215,15 +3313,100 @@ component HoldButton inherits Rectangle {
     }
 }
 
+/// One band of colour to pick, as a disc of it: ringed while its knobs are
+/// up, with a dot under it while one of them is off its default.
+component BandDisc inherits Rectangle {
+    in property <color> tint;
+    in property <string> name;
+    in property <bool> chosen;
+    in property <bool> touched;
+    callback clicked();
+
+    height: 34px;
+    horizontal-stretch: 1;
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-action-default => { root.clicked(); }
+
+    Rectangle {
+        y: 2px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        border-width: 2px;
+        border-color: root.chosen ? Theme.fg : touch.has-hover ? Theme.line-strong : transparent;
+
+        Rectangle {
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: root.tint;
+        }
+    }
+    if root.touched: Rectangle {
+        y: 29px;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+        Tip {
+            text: root.name;
+            active: touch.has-hover;
+        }
+    }
+}
+
+/// One knob of the colour panel: a row that follows Rust's value while it is
+/// not being dragged. See PresetStack for why each re-seeds itself.
+component GradeKnob inherits Rectangle {
+    in property <AppliedParamData> data;
+    in property <string> label: root.data.label;
+    /// Air over it, where a group of knobs begins.
+    in property <length> air;
+    callback moved(value: float);
+
+    height: knob.preferred-height + root.air;
+    changed data => { knob.value = root.data.value; }
+
+    knob := SlideRow {
+        y: root.air;
+        height: self.preferred-height;
+        unit: root.data.unit;
+        label: root.label;
+        value: root.data.value;
+        minimum: root.data.min;
+        maximum: root.data.max;
+        step: root.data.step;
+        default-value: root.data.default-value;
+        keyable: root.data.keyable;
+        key-name: root.data.key;
+        steps: Grade.keyed;
+        key-state: {
+            field: ClipField.scale,
+            keyed: root.data.keyed,
+            here: root.data.here,
+            prev: root.data.prev,
+            next: root.data.next,
+        };
+        changed(v) => { root.moved(v); }
+    }
+}
+
 /// Adjust: the manual colour panel. Every knob is a parameter of the one
 /// built-in `concat.adjust` package, which Rust puts at the head of the
 /// picture's chain the first time a knob moves; until then the rows show the
 /// package's defaults, which are the picture as shot. The rows come from the
 /// manifest, so a knob added there appears here without a line of UI.
 ///
-/// A line a knob, each with a slider at rest in the middle: colour is judged
-/// by eye while dragging. The wheels and the curves are drawers under them,
-/// folded until wanted, and say so while they hold something.
+/// Four pages, as the consumer editors lay them out: the plain knobs, a line
+/// each; the eight bands of colour, three knobs each; the curves; the
+/// wheels. A page holding something off its default says so with a dot
+/// after its name.
 export component AdjustPanel inherits VerticalLayout {
     in property <[AppliedParamData]> params;
     in property <[WheelData]> wheels;
@@ -3234,6 +3417,20 @@ export component AdjustPanel inherits VerticalLayout {
     callback curve-point(key: string, point: int, x: float, y: float);
     callback curve-remove(key: string, point: int);
     callback commit();
+
+    property <[color]> tints: [#e5484d, #f28b38, #ecc22e, #46a758, #2fbfc4, #4c7df0, #8a5cf0, #d84fc0];
+    property <[string]> bands: [
+        I18n.t("adjust.red"), I18n.t("adjust.orange"), I18n.t("adjust.yellow"), I18n.t("adjust.green"),
+        I18n.t("adjust.aqua"), I18n.t("adjust.blue"), I18n.t("adjust.purple"), I18n.t("adjust.magenta"),
+    ];
+    property <[string]> knobs: [
+        I18n.t("adjust.hue"), I18n.t("adjust.saturation"), I18n.t("adjust.lightness"),
+    ];
+
+    pure function off(row: int) -> bool {
+        return Grade.bands[row].keyed
+            || Math.abs(Grade.bands[row].value - Grade.bands[row].default-value) > 0.5;
+    }
 
     Section {
         first: true;
@@ -3261,52 +3458,56 @@ export component AdjustPanel inherits VerticalLayout {
             }
         }
 
-        // See PresetStack for why each knob's row re-seeds it.
-        SectionBody {
+        HorizontalLayout {
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
             padding-top: 8px;
-            for p[i] in root.params: Rectangle {
-                property <AppliedParamData> data: p;
-                // A little air where one group of knobs ends and the next
-                // begins: colour, then light, then the finish.
-                property <length> air:
-                    i > 0 && root.params[i - 1].group != p.group ? 8px : 0px;
-                height: knob.preferred-height + self.air;
-                changed data => { knob.value = self.data.value; }
-
-                knob := SlideRow {
-                    y: parent.air;
-                    height: self.preferred-height;
-                    unit: p.unit;
-                    label: p.label;
-                    value: p.value;
-                    minimum: p.min;
-                    maximum: p.max;
-                    step: p.step;
-                    default-value: p.default-value;
-                    keyable: p.keyable;
-                    key-name: p.key;
-                    steps: Grade.keyed;
-                    key-state: {
-                        field: ClipField.scale,
-                        keyed: p.keyed,
-                        here: p.here,
-                        prev: p.prev,
-                        next: p.next,
-                    };
-                    changed(v) => { root.set(p.key, v); root.commit(); }
-                }
+            padding-bottom: 4px;
+            SegmentedControl {
+                tabs: true;
+                options: [
+                    I18n.t("configPane.basic"),
+                    "HSL" + (Grade.bands-changed ? " •" : ""),
+                    I18n.t("adjust.curves") + (Grade.curves-changed ? " •" : ""),
+                    I18n.t("adjust.wheels") + (Grade.wheels-changed ? " •" : ""),
+                ];
+                current: Grade.page;
+                changed(index) => { Grade.page = index; }
             }
         }
-    }
 
-    if root.curves.length > 0: Section {
-        curves-head := SectionHeader {
-            title: root.curves[0].group;
-            collapsible: true;
-            open: false;
-            summary: Grade.curves-changed ? I18n.t("clipInspector.adjustChanged") : "";
+        if Grade.page == 0: SectionBody {
+            padding-top: 8px;
+            for p[i] in root.params: GradeKnob {
+                data: p;
+                // A little air where one group of knobs ends and the next
+                // begins: colour, then light, then the finish.
+                air: i > 0 && root.params[i - 1].group != p.group ? 8px : 0px;
+                moved(v) => { root.set(p.key, v); root.commit(); }
+            }
         }
-        if curves-head.open: SectionBody {
+
+        if Grade.page == 1 && Grade.bands.length == 24: SectionBody {
+            padding-top: 8px;
+            HorizontalLayout {
+                padding-left: Theme.pad;
+                padding-right: Theme.pad;
+                for tint[i] in root.tints: BandDisc {
+                    tint: tint;
+                    name: root.bands[i];
+                    chosen: Grade.band == i;
+                    touched: root.off(i * 3) || root.off(i * 3 + 1) || root.off(i * 3 + 2);
+                    clicked => { Grade.band = i; }
+                }
+            }
+            for name[i] in root.knobs: GradeKnob {
+                data: Grade.bands[Grade.band * 3 + i];
+                label: name;
+                moved(v) => { root.set(self.data.key, v); root.commit(); }
+            }
+        }
+
+        if Grade.page == 2 && root.curves.length > 0: SectionBody {
             padding-top: 8px;
             CurveEditor {
                 padding-left: Theme.pad;
@@ -3322,18 +3523,10 @@ export component AdjustPanel inherits VerticalLayout {
                 }
             }
         }
-    }
 
-    // The wheels, three in a row: a puck is two knobs of the panel,
-    // `<key>.x` and `<key>.y`, and the master a third.
-    if root.wheels.length > 0: Section {
-        wheels-head := SectionHeader {
-            title: root.wheels[0].group;
-            collapsible: true;
-            open: false;
-            summary: Grade.wheels-changed ? I18n.t("clipInspector.adjustChanged") : "";
-        }
-        if wheels-head.open: SectionBody {
+        // The wheels, three in a row: a puck is two knobs of the panel,
+        // `<key>.x` and `<key>.y`, and the master a third.
+        if Grade.page == 3 && root.wheels.length > 0: SectionBody {
             padding-top: 8px;
             HorizontalLayout {
                 padding-left: Theme.pad;
@@ -3352,6 +3545,19 @@ export component AdjustPanel inherits VerticalLayout {
                         root.commit();
                     }
                 }
+            }
+        }
+
+        if Grade.shares: HorizontalLayout {
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-bottom: 12px;
+            Button {
+                block: true;
+                horizontal-stretch: 1;
+                enabled: Grade.changed;
+                label: I18n.t("adjust.toAll");
+                clicked => { Grade.to-all(); }
             }
         }
     }

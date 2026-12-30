@@ -1214,7 +1214,7 @@ impl Studio {
         SelectedClipData {
             present: true,
             batch: targets.len() as i32,
-            level_only,
+            level_only: level_only || self.kind(clip) == Kind::Compound,
             treatments: ModelRc::new(VecModel::from(self.treatment_states())),
             has_sound: self.clip_has_sound(clip),
             frame_width: self.output_size().0 as i32,
@@ -2215,7 +2215,9 @@ impl Studio {
                 t("common.copy"),
                 Glyph::Copy,
                 &keymap::label(&self.prefs, "copy"),
-                true,
+                // A compound clip is copied by Duplicate: what it holds is
+                // in the project, not on the clipboard.
+                kind != Kind::Compound,
             ),
             action(
                 "duplicate",
@@ -2277,6 +2279,13 @@ impl Studio {
                 self.merge_blocked().is_none(),
             ),
             action(
+                "compound",
+                t("compound.make"),
+                Glyph::Layers,
+                "",
+                !locked,
+            ),
+            action(
                 "freeze",
                 t("studio.freezeFrame"),
                 Glyph::Frame,
@@ -2294,6 +2303,23 @@ impl Studio {
             ),
             rule(),
         ];
+        if kind == Kind::Compound {
+            rows.push(action(
+                "compound-open",
+                t("compound.open"),
+                Glyph::Layers,
+                "",
+                true,
+            ));
+            rows.push(action(
+                "compound-separate",
+                t("compound.separate"),
+                Glyph::None,
+                "",
+                !locked,
+            ));
+            rows.push(rule());
+        }
         // The picture sized to the frame, whole or covering it: beside the
         // inspector's two buttons, where a vertical cut is assembled clip
         // by clip.

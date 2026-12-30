@@ -188,6 +188,9 @@ impl Studio {
             // The selection, as the tray's button takes it: a merge is of
             // two clips or more, never of the one right-clicked alone.
             "merge" => self.merge(),
+            "compound" => self.compound_make(id),
+            "compound-open" => self.compound_open(id),
+            "compound-separate" => self.compound_separate(id),
             // The clip right-clicked, or the selection when it is one of
             // it, as Delete takes it.
             "delete-left" | "delete-right" => {

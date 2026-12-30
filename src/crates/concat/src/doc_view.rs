@@ -50,8 +50,10 @@ pub enum Kind {
     Shape,
     /// A transition placed as an item.
     Transition,
-    /// What the window has no panel for: a nested sequence, a cut of a
-    /// file the bin no longer has, a kind a later build wrote.
+    /// Several clips made one: a nested sequence.
+    Compound,
+    /// What the window has no panel for: a cut of a file the bin no longer
+    /// has, a kind a later build wrote.
     Other,
 }
 
@@ -82,7 +84,8 @@ pub fn kind(doc: &Model, item: &Item) -> Kind {
         Content::Layer => Kind::Layer,
         Content::SoundLayer => Kind::SoundLayer,
         Content::Transition(_) => Kind::Transition,
-        Content::Nest(_) | Content::Unknown { .. } => Kind::Other,
+        Content::Nest(_) => Kind::Compound,
+        Content::Unknown { .. } => Kind::Other,
     }
 }
 

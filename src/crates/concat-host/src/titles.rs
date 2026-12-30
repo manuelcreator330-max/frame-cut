@@ -26,6 +26,7 @@ use concat_core::frame::Frame;
 use concat_core::shader::RevealMap;
 use concat_media::SparseStill;
 
+use concat_doc::commands::compound::unfold;
 use concat_doc::model::{
     Color, Content, Item, ItemId, LineHead, Model, ShapeKind, ShapeStyle, StrokeAlign, StrokeDash,
     TextAlign, TextRun, Title, WordMotion, WordMotionKind, WordTime,
@@ -349,6 +350,8 @@ impl Titles {
         height: u32,
         most: usize,
     ) -> (Vec<TitleClip>, bool) {
+        let open = unfold(project);
+        let project: &Model = &open.model;
         let missing = {
             let live = self.live.lock().unwrap_or_else(|e| e.into_inner());
             let mut seen = HashSet::new();
@@ -368,6 +371,8 @@ impl Titles {
     /// Paints in memory every title on the timeline not painted there yet,
     /// on every core: the work [`Titles::ready_live`] leaves.
     pub fn paint_live_all(&self, project: &Model, width: u32, height: u32) {
+        let open = unfold(project);
+        let project: &Model = &open.model;
         let keys = self.keys_of(project, width, height);
         self.paint_ahead(project, width, height, true, &keys, &|| false);
         // One alone is left to the pass by paint_ahead; paint it here.
@@ -611,6 +616,10 @@ impl Titles {
         paint: bool,
         cancel: Option<&AtomicBool>,
     ) -> Option<(Vec<TitleClip>, bool)> {
+        // The titles in a compound clip are painted where it shows them, on
+        // the lanes the flattener opens it up on.
+        let open = unfold(project);
+        let project: &Model = &open.model;
         let stopped = || cancel.is_some_and(|cancel| cancel.load(Ordering::Relaxed));
         if live {
             self.live.lock().unwrap_or_else(|e| e.into_inner()).begin();

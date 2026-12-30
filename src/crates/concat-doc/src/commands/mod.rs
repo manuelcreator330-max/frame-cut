@@ -43,6 +43,7 @@
 
 mod captions;
 mod clips;
+pub mod compound;
 pub mod consolidation;
 mod cut_out;
 mod excerpt;
@@ -790,6 +791,21 @@ pub enum Command {
         /// The pieces, in any order.
         items: Vec<ItemId>,
     },
+    /// `compoundClips`: clips of one timeline made one, which nests a
+    /// sequence holding them. What is tied to them comes too. Answers with
+    /// the compound clip. See [`compound`].
+    CompoundClips {
+        /// The clips, in any order.
+        items: Vec<ItemId>,
+        /// What it is called; blank for a name of its own.
+        name: String,
+    },
+    /// `separateCompound`: a compound clip replaced by the clips in it, cut
+    /// to what it shows. Its sequence goes when nothing else places it.
+    SeparateCompound {
+        /// The compound clip.
+        item: ItemId,
+    },
     /// `consolidateClips`: clips on one lane replaced by one clip of the
     /// file they were rendered to, over their whole span. The earliest
     /// keeps its id; what the render baked in is reset.
@@ -962,8 +978,8 @@ pub enum Command {
         captions: Option<(Vec<Cue>, CaptionLook)>,
     },
     /// `removeTimeline`: a sequence with its lanes and clips; the tab
-    /// showing moves to a neighbour. A project keeps one, and a sequence
-    /// placed inside another is not taken out.
+    /// showing moves to a neighbour. A project keeps one, and of a sequence
+    /// placed inside another - a compound clip's - only the tab is closed.
     RemoveTimeline {
         /// The sequence.
         sequence: SequenceId,
@@ -1096,6 +1112,8 @@ impl Command {
             Command::SetClipEnhanced { .. } => "Enhance",
             Command::FreezeFrame { .. } => "Freeze frame",
             Command::MergeClips { .. } => "Merge clips",
+            Command::CompoundClips { .. } => "Compound clip",
+            Command::SeparateCompound { .. } => "Separate compound clip",
             Command::ConsolidateClips { .. } => "Consolidate clips",
             Command::RemoveClips { .. } => "Delete",
             Command::CutOut { .. } => "Cut out",
@@ -1284,6 +1302,7 @@ pub fn apply(draft: &mut Draft<Model>, command: &Command) -> Result<Applied, Com
         out: Applied::default(),
     };
     ed.apply(command)?;
+    ed.sweep_compounds()?;
     ed.follow_heard()?;
     Ok(ed.out)
 }
@@ -1498,6 +1517,8 @@ impl Ed<'_> {
                 still,
             } => self.freeze(*item, *at, *len, still.as_ref()),
             C::MergeClips { items } => self.merge(items),
+            C::CompoundClips { items, name } => self.compound(items, name),
+            C::SeparateCompound { item } => self.separate_compound(*item),
             C::ConsolidateClips { items, file } => self.consolidate(items, file),
             C::RemoveClips { items, ripple } => self.remove_clips(items, *ripple),
             C::CutOut { items, spans } => self.cut_out(items, spans),

@@ -13,13 +13,15 @@
 //!
 //! Titles and shapes are not flattened here: they are drawn to pictures
 //! by the host and join the list as stills (`concat-host`'s titles).
-//! Nested sequences are not drawn yet.
+//! A compound clip is drawn as the clips inside it: the model is opened up
+//! first, by [`concat_doc::commands::compound::unfold_sequence`].
 
 use std::path::Path;
 
 use concat_core::animate::{Ease as AnimEase, Key as AnimKey, MaskTracks, RidingMask, Track};
 use concat_core::mask::{MaskMode as EngineMode, MaskShape as EngineShape, ShapeMask, StackedMask};
 use concat_core::motion::{Cycle, Looping, Motion as EngineMotion, Move as EngineMove, Moving};
+use concat_doc::commands::compound::unfold_sequence;
 use concat_doc::model::{
     Animated, Background, Blend, Content, Ease, Effect, Entry, Item, ItemId, LaneId, Mask,
     MaskMode, MaskShape, MaskSource, Media, MediaKind, Model, Motion, SequenceId, Take, TimeMap,
@@ -36,8 +38,9 @@ use crate::{ClipKind, ExportBackdrop, ExportClip, ExportKey, TransitionSpec};
 const PIECES: u32 = 8;
 
 /// Every item of `sequence` the renderer draws, in lane order from the
-/// bottom, as [`ExportClip`]s. Titles, shapes and nested sequences are
-/// left out; an item whose file or lane has gone is skipped.
+/// bottom, as [`ExportClip`]s, a compound clip as the clips inside it.
+/// Titles and shapes are left out; an item whose file or lane has gone is
+/// skipped.
 ///
 /// With the project folder, a clip with a cutout is told where its file's
 /// masks are, a stabilized one where its file's movement is, and one whose
@@ -55,7 +58,9 @@ pub fn clips_of(
     only: Option<&[ItemId]>,
     project_dir: Option<&Path>,
 ) -> Vec<ExportClip> {
-    let wanted = |id: ItemId| only.is_none_or(|only| only.contains(&id));
+    let open = unfold_sequence(model, sequence);
+    let model: &Model = &open.model;
+    let wanted = |id: ItemId| only.is_none_or(|only| only.contains(&open.origin(id)));
     let lanes: Vec<LaneId> = model.lanes.index().of(sequence).map(|(id, _)| id).collect();
     let Some(seq) = model.sequences.get(sequence) else {
         return Vec::new();
@@ -138,7 +143,7 @@ fn clip_of(
     let (start, duration) = (secs(item.start), len(item.len));
     let blank = |kind| ExportClip::blank(kind, start, duration, index);
     match &item.content {
-        // Drawn to pictures by the host; not drawn yet.
+        // Drawn to pictures by the host; opened up before this.
         Content::Title(_) | Content::Shape(_) | Content::Nest(_) | Content::Unknown { .. } => None,
         // A treatment of the pictures beneath: its chain over the stack
         // under its lane for its span, its opacity the strength, its fades

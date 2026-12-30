@@ -711,6 +711,8 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         editor.set_transition_choices(ModelRc::from(models.transition_choices.clone()));
         editor.set_audio_params(ModelRc::from(models.audio_params.clone()));
         editor.set_adjust_params(ModelRc::from(models.adjust_params.clone()));
+        app.global::<Grade>()
+            .set_bands(ModelRc::from(models.adjust_bands.clone()));
         editor.set_adjust_wheels(ModelRc::from(models.adjust_wheels.clone()));
         editor.set_adjust_curves(ModelRc::from(models.adjust_curves.clone()));
         editor.set_visual_wheels(ModelRc::from(models.visual_wheels.clone()));
@@ -1571,6 +1573,26 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }));
         grade.on_compare(on_window!(|state, on: bool| {
             state.adjust_compare(on);
+        }));
+        grade.on_to_all(on_window!(|state| {
+            state.adjust_to_all();
+        }));
+    }
+    // The music that makes way for a voice, and compound clips.
+    {
+        let music = app.global::<MusicDuck>();
+        music.on_apply(on_window!(|state, strength: i32| {
+            state.duck(strength);
+        }));
+        music.on_clear(on_window!(|state| {
+            state.duck_clear();
+        }));
+        let compound = app.global::<Compound>();
+        compound.on_open(on_window!(|state, id: SharedString| {
+            state.compound_open(id.as_str());
+        }));
+        compound.on_separate(on_window!(|state, id: SharedString| {
+            state.compound_separate(id.as_str());
         }));
     }
     // The background behind the main picture, and Fit and Fill: a global
@@ -3329,6 +3351,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                         theme.get_kind_transition_well(),
                     ),
                     ClipKind::Shape => (theme.get_kind_shape(), theme.get_kind_shape_well()),
+                    ClipKind::Compound => (
+                        theme.get_kind_compound(),
+                        theme.get_kind_compound_well(),
+                    ),
                     ClipKind::SoundLayer => (
                         theme.get_kind_sound_layer(),
                         theme.get_kind_sound_layer_well(),

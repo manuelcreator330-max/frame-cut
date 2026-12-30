@@ -15,7 +15,12 @@ description = "The manual colour panel every picture clip carries: exposure, ton
 # brightness, contrast, highlights, shadows, whites and blacks as signed
 # percents; the last four lift or crush their end of the curve, highlights
 # and shadows the broad upper and lower halves, whites and blacks the
-# narrow extremes. Effects: sharpen, fade and vignette add from zero.
+# narrow extremes. Effects: clarity lifts or softens the detail of the
+# midtones; sharpen, fade and vignette add from zero.
+# HSL: eight bands of colour, three knobs each - the hue turned towards the
+# next band or the one before, the saturation, the lightness - and a grey
+# belongs to none of them. Their keys are `<band>_<knob>`, bands in the
+# order of the wheel: the panel counts on both.
 # Wheels: lift, gamma and gain, each a hue to push towards and a master.
 # Curves: luma, then red, green and blue.
 #
@@ -125,6 +130,16 @@ step = 1
 unit = "%"
 
 [[param]]
+key = "clarity"
+group = "Effects"
+label = "Clarity"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
 key = "sharpen"
 group = "Effects"
 label = "Sharpen"
@@ -149,6 +164,246 @@ key = "vignette"
 group = "Effects"
 label = "Vignette"
 min = 0
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "red_hue"
+group = "HSL"
+label = "Red hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "red_saturation"
+group = "HSL"
+label = "Red saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "red_lightness"
+group = "HSL"
+label = "Red lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "orange_hue"
+group = "HSL"
+label = "Orange hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "orange_saturation"
+group = "HSL"
+label = "Orange saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "orange_lightness"
+group = "HSL"
+label = "Orange lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "yellow_hue"
+group = "HSL"
+label = "Yellow hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "yellow_saturation"
+group = "HSL"
+label = "Yellow saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "yellow_lightness"
+group = "HSL"
+label = "Yellow lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "green_hue"
+group = "HSL"
+label = "Green hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "green_saturation"
+group = "HSL"
+label = "Green saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "green_lightness"
+group = "HSL"
+label = "Green lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "aqua_hue"
+group = "HSL"
+label = "Aqua hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "aqua_saturation"
+group = "HSL"
+label = "Aqua saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "aqua_lightness"
+group = "HSL"
+label = "Aqua lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "blue_hue"
+group = "HSL"
+label = "Blue hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "blue_saturation"
+group = "HSL"
+label = "Blue saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "blue_lightness"
+group = "HSL"
+label = "Blue lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "purple_hue"
+group = "HSL"
+label = "Purple hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "purple_saturation"
+group = "HSL"
+label = "Purple saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "purple_lightness"
+group = "HSL"
+label = "Purple lightness"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "magenta_hue"
+group = "HSL"
+label = "Magenta hue"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "magenta_saturation"
+group = "HSL"
+label = "Magenta saturation"
+min = -100
+max = 100
+default = 0
+step = 1
+unit = "%"
+
+[[param]]
+key = "magenta_lightness"
+group = "HSL"
+label = "Magenta lightness"
+min = -100
 max = 100
 default = 0
 step = 1
