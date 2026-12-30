@@ -204,7 +204,13 @@ fn what_is_above_it_stays_above_what_is_in_it() {
     b.compound(&clips);
     assert_eq!(b.m().items.get(over).unwrap().start, secs(2.0));
     let drawn = b.drawn();
-    let row = |media| drawn.iter().filter(move |p| p.0 == media).map(|p| p.1).max();
+    let row = |media| {
+        drawn
+            .iter()
+            .filter(move |p| p.0 == media)
+            .map(|p| p.1)
+            .max()
+    };
     let inside = drawn.iter().filter(|p| p.0 != Some(three)).map(|p| p.1);
     assert!(row(Some(three)) > inside.max());
 }

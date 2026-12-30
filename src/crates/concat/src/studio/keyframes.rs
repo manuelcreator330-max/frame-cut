@@ -2278,13 +2278,7 @@ impl Studio {
                 "",
                 self.merge_blocked().is_none(),
             ),
-            action(
-                "compound",
-                t("compound.make"),
-                Glyph::Layers,
-                "",
-                !locked,
-            ),
+            action("compound", t("compound.make"), Glyph::Layers, "", !locked),
             action(
                 "freeze",
                 t("studio.freezeFrame"),

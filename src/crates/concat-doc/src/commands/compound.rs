@@ -256,12 +256,7 @@ fn next_id<I: TypedId>(ids: &mut u64) -> Option<I> {
 }
 
 /// A lane like `below`, just above it.
-fn lane_above(
-    m: &mut Model,
-    sequence: SequenceId,
-    below: LaneId,
-    ids: &mut u64,
-) -> Option<LaneId> {
+fn lane_above(m: &mut Model, sequence: SequenceId, below: LaneId, ids: &mut u64) -> Option<LaneId> {
     let keys: Vec<(LaneId, OrderKey)> = m
         .lanes
         .index()

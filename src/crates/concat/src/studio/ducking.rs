@@ -262,6 +262,6 @@ mod tests {
             flag: LaneFlag::Muted,
             value: true,
         });
-        assert_eq!(heard(&bench), [], "on a muted lane");
+        assert!(heard(&bench).is_empty(), "on a muted lane");
     }
 }

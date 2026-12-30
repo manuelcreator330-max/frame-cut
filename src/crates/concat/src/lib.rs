@@ -3351,10 +3351,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                         theme.get_kind_transition_well(),
                     ),
                     ClipKind::Shape => (theme.get_kind_shape(), theme.get_kind_shape_well()),
-                    ClipKind::Compound => (
-                        theme.get_kind_compound(),
-                        theme.get_kind_compound_well(),
-                    ),
+                    ClipKind::Compound => {
+                        (theme.get_kind_compound(), theme.get_kind_compound_well())
+                    }
                     ClipKind::SoundLayer => (
                         theme.get_kind_sound_layer(),
                         theme.get_kind_sound_layer_well(),

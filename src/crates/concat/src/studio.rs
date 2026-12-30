@@ -3986,8 +3986,11 @@ mod tests {
     /// in the order of the wheel, each named with its band.
     #[test]
     fn the_adjust_panel_has_three_knobs_for_each_of_eight_bands() {
-        let rows = adjust_rows(&[], None);
-        let bands: Vec<&AppliedParamData> = rows.iter().filter(|row| row.group == BANDS).collect();
+        let rows = super::adjust_rows(&[], None);
+        let bands: Vec<_> = rows
+            .iter()
+            .filter(|row| row.group == super::BANDS)
+            .collect();
         let keys: Vec<&str> = bands.iter().map(|row| row.key.as_str()).collect();
         assert_eq!(keys.len(), 24);
         assert_eq!(
