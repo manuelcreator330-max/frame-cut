@@ -3,6 +3,7 @@
 
 import { I18n } from "i18n.slint";
 import { Theme } from "theme/theme.slint";
+import { Product } from "product.slint";
 import { CopyChip, Modal } from "primitives/modal.slint";
 import { FocusRing } from "primitives/focus-ring.slint";
 import { Glyph, Icon } from "icons.slint";
@@ -1635,7 +1636,7 @@ global Links {
         name: "report", glyph: Glyph.bug, external: true,
         title: I18n.t("start.reportProblem"),
     };
-    out property <[HomeLink]> desk: [docs, keys, code, chat, report];
+    out property <[HomeLink]> desk: [keys];
 }
 
 // A soft light of colour behind the news card: a radial fade from `tint`
@@ -1772,15 +1773,31 @@ component WideHome inherits Rectangle {
 
         /// New, Open and Import, with 8px between.
         property <length> verbs-h: 3 * 44px + 2 * 8px;
+        property <length> brand-h: 44px;
         property <length> links-h: Links.desk.length * 34px;
         property <length> news-h: 156px;
         /// The news card is the one thing here a short window can do
         /// without: the verbs and the links keep their room first.
-        property <bool> news: self.height >= self.verbs-h + self.links-h + self.news-h + 64px;
+        property <bool> news: self.height >= self.brand-h + self.verbs-h + self.links-h + self.news-h + 64px;
 
         VerticalLayout {
             padding: 12px;
             spacing: 8px;
+
+            // Frame Cut's own mark and name, in the theme's ink.
+            Rectangle {
+                height: side.brand-h;
+                Image {
+                    x: 10px;
+                    y: (parent.height - self.height) / 2;
+                    width: 120px;
+                    height: 24px;
+                    source: @image-url("assets/frame-cut-wordmark.png");
+                    colorize: Theme.fg;
+                    accessible-role: image;
+                    accessible-label: "Frame Cut";
+                }
+            }
 
             SideButton {
                 primary: true;
@@ -1806,7 +1823,7 @@ component WideHome inherits Rectangle {
 
             Rectangle { vertical-stretch: 1; }
 
-            if side.news: NewsCard {
+            if Product.has-hub && side.news: NewsCard {
                 height: side.news-h;
                 small: true;
                 title: I18n.t("start.onTheWeb");
@@ -2117,7 +2134,7 @@ component NarrowHome inherits Rectangle {
 
             Rectangle { height: 32px; }
 
-            NewsCard {
+            if Product.has-hub: NewsCard {
                 height: 150px;
                 compact: true;
                 title: I18n.t("start.onTheWeb");

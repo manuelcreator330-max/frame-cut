@@ -405,7 +405,7 @@ fn said(body: &str) -> String {
 
 /// How Concat names itself to the Hub.
 pub(crate) fn agent() -> String {
-    format!("Concat/{}", env!("CARGO_PKG_VERSION"))
+    format!("FrameCut/{}", env!("CARGO_PKG_VERSION"))
 }
 
 /// `ABCD2345` as it is shown, `ABCD-2345`.
@@ -608,7 +608,7 @@ mod system {
 
     pub(super) fn save(token: &str) -> Result<(), String> {
         let mut target = wide(KEPT_AS);
-        let mut user = wide("Concat");
+        let mut user = wide("Frame Cut");
         let mut blob = token.as_bytes().to_vec();
         let size = u32::try_from(blob.len()).map_err(|_| "the sign-in is too long".to_owned())?;
         // SAFETY: CREDENTIALW is plain data, and all-zero is its empty value.

@@ -20,16 +20,14 @@
 
 use std::path::{Path, PathBuf};
 
-/// The app identifier, which is also the folder name everywhere. Every
-/// release so far has used it; a phone treats a new one as another app,
-/// so it changes only with a domain of the project's own behind it.
-pub const IDENTIFIER: &str = "app.concat.editor";
+/// The app identifier, which is also the folder name everywhere. Frame Cut's
+/// own, so it never shares settings or models with an installed Concat, nor
+/// with the Frame Cut panel for Premiere (com.framemidia.framecut).
+pub const IDENTIFIER: &str = "com.framemidia.framecuteditor";
 
-/// The identifier builds of `main` used between 2026-10-26 and
-/// 2026-11-04, never released. Those builds moved the folder to it and
-/// left a link at the old name, which [`IDENTIFIER`] now finds again;
-/// [`adopt`] moves the folder back where there is no link.
-const FORMER_IDENTIFIER: &str = "org.standalones.concat";
+/// The name [`adopt`] moves a folder from. No build has used it: Concat's
+/// former name is not here, so Concat's own folder is never taken.
+const FORMER_IDENTIFIER: &str = "com.framemidia.framecuteditor.former";
 
 /// The app's own directories on this machine.
 #[derive(Clone, Debug)]

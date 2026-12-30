@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// What Frame Cut has of its own yet. Concat's account service, website and
+// release feed belong to Concat, so what leads to them is off here; turn one
+// on when Frame Cut has its own address behind it.
+export global Product {
+    /// Sign-in and the website card.
+    out property <bool> has-hub: false;
+    /// Looking for, and installing, newer releases (updates.rs, `RELEASES_URL`).
+    out property <bool> has-updates: false;
+}

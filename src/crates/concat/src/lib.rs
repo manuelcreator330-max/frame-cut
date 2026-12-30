@@ -189,7 +189,7 @@ pub(crate) fn closing(how: &str) {
 pub fn report_startup_failure(error: &slint::PlatformError) {
     let error = error.to_string();
     // "could not start" right after the topic: the smoke scripts look for it.
-    log::error!("start: could not start the window: {error}; Concat says so in a dialog and quits");
+    log::error!("start: could not start the window: {error}; Frame Cut says so in a dialog and quits");
     platform::report_startup_failure(&error);
 }
 
@@ -453,7 +453,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                     terminating.set(true);
                     if let Err(error) = studio.close_project() {
                         log::error!(
-                            "close: saving {} before quitting failed: {error}; Concat quits without it",
+                            "close: saving {} before quitting failed: {error}; Frame Cut quits without it",
                             studio.project_name
                         );
                     }
@@ -569,7 +569,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }
     // The playhead is remembered the accent's way: an accent's name, worn
     // as each palette has it, or a picked colour's hex. None remembered,
-    // or a name no longer on the list, is Lime, the palette's own.
+    // or a name no longer on the list, is Violet, the palette's own.
     {
         let theme = app.global::<Theme>();
         let names = theme.get_accent_names();
@@ -3510,7 +3510,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // anything else can end the process, and the exit says it failed.
     if let Err(error) = &result {
         log::error!(
-            "close: the window could not run: {error}; Concat quits, and the next launch starts safe"
+            "close: the window could not run: {error}; Frame Cut quits, and the next launch starts safe"
         );
         // The mark stays: the next launch starts safe.
         if let Some(watch) = &startup_mark {
@@ -3685,7 +3685,7 @@ fn wind_down(
     }
     if exporter.is_busy() {
         log::warn!(
-            "close: wanted the export stopped before quitting, but it ran on past {}; Concat quits anyway",
+            "close: wanted the export stopped before quitting, but it ran on past {}; Frame Cut quits anyway",
             concat_log::span(EXPORT_GRACE)
         );
         return false;
@@ -3736,7 +3736,7 @@ fn safe_start() -> (Option<concat_host::jobs::Tripwire>, SafeStart) {
     let hung = concat_host::gpu_hang::take_last(&dirs);
     if let Some(card) = hung.clone() {
         log::warn!(
-            "start: {card} did not finish a frame last time; Concat keeps off the GPU and draws in software until Hardware acceleration is turned back on"
+            "start: {card} did not finish a frame last time; Frame Cut keeps off the GPU and draws in software until Hardware acceleration is turned back on"
         );
         preferences.gpu_hung = Some(card);
         changed = true;

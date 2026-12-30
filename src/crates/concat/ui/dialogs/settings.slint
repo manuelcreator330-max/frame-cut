@@ -3,6 +3,7 @@
 
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
+import { Product } from "../product.slint";
 import { NumberField } from "../primitives/number-field.slint";
 import { Glyph, Icon } from "../icons.slint";
 import { Button, DialogSection, Field, Progress, Sheet } from "../primitives/modal.slint";
@@ -747,8 +748,8 @@ export component SettingsDialog inherits Sheet {
     /// that only ever reached `I18n.t` through a variable would never be
     /// offered to a translator.
     property <[string]> accent-labels: [
-        I18n.t("settings.lime"), I18n.t("settings.sky"),
-        I18n.t("settings.violet"), I18n.t("settings.rose"), I18n.t("settings.amber"),
+        I18n.t("settings.violet"), I18n.t("settings.lime"),
+        I18n.t("settings.sky"), I18n.t("settings.rose"), I18n.t("settings.amber"),
         I18n.t("settings.mint"),
     ];
 
@@ -1687,7 +1688,7 @@ export component SettingsDialog inherits Sheet {
                             wrap: word-wrap;
                         }
 
-                        HorizontalLayout {
+                        if Product.has-updates: HorizontalLayout {
                             alignment: start;
 
                             Button {
@@ -1701,7 +1702,7 @@ export component SettingsDialog inherits Sheet {
                     }
                 }
 
-                DialogSection {
+                if Product.has-updates: DialogSection {
                     ruled: false;
                     title: I18n.t("settings.updateCheck");
                     hint: I18n.t("settings.updateCheckHint");
@@ -1711,7 +1712,7 @@ export component SettingsDialog inherits Sheet {
                     switched(on) => { root.update-check-changed(on); }
                 }
 
-                DialogSection {
+                if Product.has-updates: DialogSection {
 
                     ruled: false;
                     title: I18n.t("settings.switchVersion");
@@ -1783,11 +1784,23 @@ export component SettingsDialog inherits Sheet {
                     first: true;
                     title: I18n.t("settings.about");
 
-                    Text {
-                        text: I18n.t1("settings.concat", "\{root.data.version}");
-                        color: Theme.fg;
-                        font-size: Theme.fs-lg;
-                        font-weight: Theme.weight-title;
+                    VerticalLayout {
+                        spacing: 4px;
+
+                        Text {
+                            text: I18n.t1("settings.concat", "\{root.data.version}");
+                            color: Theme.fg;
+                            font-size: Theme.fs-lg;
+                            font-weight: Theme.weight-title;
+                        }
+
+                        // The credit and the licence, the same in every language.
+                        Text {
+                            text: "Powered By Concat (concatapp.com) · © 2026 Jareer Abdullah · AGPL-3.0-or-later";
+                            color: Theme.fg-muted;
+                            font-size: Theme.fs-prose;
+                            wrap: word-wrap;
+                        }
                     }
                 }
 

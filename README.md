@@ -1,3 +1,5 @@
+> **Frame Cut** is a modified version of [Concat](https://github.com/jub0t/Concat) by Jareer Abdullah, changed from 30 December 2026 on: new name, logo, colours and app identifier, with Concat's accounts and updates turned off. It is not made or endorsed by the Concat project. Licence: AGPL-3.0-or-later. Concat's own README follows.
+
 <p align="center">
   <img src="https://cdn.jsdelivr.net/gh/jub0t/Concat@main/assets/concat-mark-dark.png" alt="Concat" width="100" />
 </p>

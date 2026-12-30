@@ -3,6 +3,7 @@
 
 import { I18n } from "i18n.slint";
 import { Theme } from "theme/theme.slint";
+import { Product } from "product.slint";
 import { Glyph, Icon } from "icons.slint";
 import { AddPaneButton, PaneKind } from "workspace/pane-switcher.slint";
 import { Avatar, AvatarData } from "primitives/avatar.slint";
@@ -284,7 +285,7 @@ export component TitleBar inherits Rectangle {
         // Who is using the window, beside what the window is set to. On
         // both screens, like Settings: an account is a fact about the
         // person, not about a project.
-        if !root.covered: VerticalLayout {
+        if Product.has-hub && !root.covered: VerticalLayout {
             alignment: center;
             account := Rectangle {
                 width: 24px;

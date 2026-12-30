@@ -44,7 +44,11 @@ pub const FIRST_SWITCHABLE: Version = Version::new(0, 2, 5);
 
 /// GitHub's list of the repository's releases, newest first. A hundred
 /// covers years of releases at this pace.
-const RELEASES_URL: &str = "https://api.github.com/repos/jub0t/Concat/releases?per_page=100";
+///
+/// None in Frame Cut: Concat's own releases would replace this app with
+/// Concat. Put Frame Cut's address here, and turn on `has-updates` in
+/// ui/product.slint, once it publishes releases of its own.
+const RELEASES_URL: Option<&str> = None;
 
 /// A release's number: `0.2.5`. A tag carries a `v` in front of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -271,7 +275,10 @@ fn github_message(value: &serde_json::Value) -> String {
 
 /// Asks GitHub for the releases; see [`releases_from_json`].
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
-    releases_from_json(&get_text(RELEASES_URL)?)
+    let Some(url) = RELEASES_URL else {
+        return Ok(Vec::new());
+    };
+    releases_from_json(&get_text(url)?)
 }
 
 /// How long GitHub's answer is good for at a launch. GitHub answers an
@@ -281,6 +288,9 @@ const KEPT_FOR: std::time::Duration = std::time::Duration::from_secs(6 * 60 * 60
 /// The releases for a launch: as GitHub last listed them when that was
 /// within [`KEPT_FOR`], and asked for otherwise.
 pub fn recent_releases(dirs: &AppDirs) -> Result<Vec<Release>, String> {
+    let Some(url) = RELEASES_URL else {
+        return Ok(Vec::new());
+    };
     let kept = dirs.data.join("releases.json");
     let age = std::fs::metadata(&kept)
         .and_then(|held| held.modified())
@@ -293,7 +303,7 @@ pub fn recent_releases(dirs: &AppDirs) -> Result<Vec<Release>, String> {
     {
         return Ok(releases);
     }
-    let json = get_text(RELEASES_URL)?;
+    let json = get_text(url)?;
     let releases = releases_from_json(&json)?;
     let written = std::fs::create_dir_all(&dirs.data).and_then(|()| std::fs::write(&kept, &json));
     if let Err(error) = written {
@@ -382,6 +392,9 @@ pub enum Fixed {
 /// How this build was installed, or why it cannot be switched from here.
 /// Worked out once: on Linux it reads the package databases.
 pub fn installed_as() -> Result<PackageKind, Fixed> {
+    if RELEASES_URL.is_none() {
+        return Err(Fixed::NotFromPackage);
+    }
     static KNOWN: OnceLock<Result<PackageKind, Fixed>> = OnceLock::new();
     *KNOWN.get_or_init(|| {
         if cfg!(target_os = "macos") {
@@ -876,7 +889,7 @@ fn detach(command: &mut Command) -> Result<(), String> {
 /// One GET, read whole as text. GitHub wants a user agent and says so with
 /// a 403 otherwise.
 fn get_text(url: &str) -> Result<String, String> {
-    let agent = format!("Concat/{}", Version::current());
+    let agent = format!("FrameCut/{}", Version::current());
     let response = crate::net::get(
         url,
         std::time::Duration::from_secs(20),
@@ -1126,8 +1139,8 @@ mod tests {
         assert!(in_windows_apps(Path::new(
             "C:/Program Files/WindowsApps/jub0t.Concat_1.2.15.0_x64__abc"
         )));
-        assert!(in_windows_apps(Path::new("D:/windowsapps/Concat")));
-        assert!(!in_windows_apps(Path::new("C:/Program Files/Concat")));
+        assert!(in_windows_apps(Path::new("D:/windowsapps/Frame Cut")));
+        assert!(!in_windows_apps(Path::new("C:/Program Files/Frame Cut")));
         for kind in [
             PackageKind::Dmg,
             PackageKind::Setup,

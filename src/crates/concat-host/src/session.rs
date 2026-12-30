@@ -568,7 +568,7 @@ fn import_earlier(
     let root = Path::new(path);
     let refused = |why: &dyn std::fmt::Display| {
         format!(
-            "{path} could not be opened as a project of an earlier Concat: {why}. Its file was left as it was"
+            "{path} could not be opened as a project of an earlier Frame Cut: {why}. Its file was left as it was"
         )
     };
     let text = std::str::from_utf8(bytes).map_err(|error| refused(&error))?;
@@ -588,18 +588,18 @@ fn import_earlier(
     )
     .map_err(|error| {
         format!(
-            "{path} was made with an earlier Concat and could not be saved as a project of this one: {error}. A copy of its file is kept at {}",
+            "{path} was made with an earlier Frame Cut and could not be saved as a project of this one: {error}. A copy of its file is kept at {}",
             kept.display()
         )
     })?;
     if notes.is_empty() {
         log::info!(
-            "project: made the document of {path}, a project of an earlier Concat, all of it carried over; its file is kept at {}",
+            "project: made the document of {path}, a project of an earlier Frame Cut, all of it carried over; its file is kept at {}",
             kept.display()
         );
     } else {
         log::warn!(
-            "project: made the document of {path}, a project of an earlier Concat, with {} parts carried over approximately or not at all; its file is kept at {}",
+            "project: made the document of {path}, a project of an earlier Frame Cut, with {} parts carried over approximately or not at all; its file is kept at {}",
             notes.len(),
             kept.display()
         );
