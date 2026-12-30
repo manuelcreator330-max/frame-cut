@@ -349,9 +349,8 @@ fn agreed(written: &[Written], said: &[Said]) -> Vec<(usize, usize)> {
             let pair = match compared.at(i - 1, j - 1) {
                 Likeness::Unlike => UNLIKE,
                 like => {
-                    let runs_on = i > 1
-                        && j > 1
-                        && !matches!(compared.at(i - 2, j - 2), Likeness::Unlike);
+                    let runs_on =
+                        i > 1 && j > 1 && !matches!(compared.at(i - 2, j - 2), Likeness::Unlike);
                     let cost = if like == Likeness::Same { 0 } else { ALIKE };
                     cost + if runs_on { 0 } else { STARTS }
                 }
@@ -513,7 +512,14 @@ fn spread(
             if from < passed + long || index + 1 == spans.len() {
                 let start = (span.start + from - passed).min(span.end);
                 let end = (span.start + to - passed).clamp(start, span.end);
-                out.push((at, Span { start, end, ..*span }));
+                out.push((
+                    at,
+                    Span {
+                        start,
+                        end,
+                        ..*span
+                    },
+                ));
                 break;
             }
             passed += long;
@@ -662,13 +668,11 @@ mod tests {
     fn another_text_is_refused() {
         let script = "O nosso banco abre a conta de poupança em cinco minutos, \
                       sem papel e sem fila, com o bilhete de identidade.";
-        let said = heard(
-            0.0,
-            "a receita de hoje leva peixe seco e um pouco de óleo de palma \
-             que a minha avó trazia de casa para o almoço",
-        );
-        assert_eq!(follow(script, &[said.clone()]), Err(Astray::Different));
-        assert_eq!(follow("", &[said]), Err(Astray::Different));
+        let said = "a receita de hoje leva peixe seco e um pouco de óleo de palma \
+                    que a minha avó trazia de casa para o almoço";
+        let said = [heard(0.0, said)];
+        assert_eq!(follow(script, &said), Err(Astray::Different));
+        assert_eq!(follow("", &said), Err(Astray::Different));
         assert_eq!(follow("olá", &[Vec::new()]), Err(Astray::Different));
         let long = "palavra ".repeat(MOST_WORDS + 1);
         let said = [heard(0.0, "palavra")];
