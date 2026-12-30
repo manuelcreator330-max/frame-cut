@@ -34,7 +34,7 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="Concat" Executable="concat.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Concat" Executable="FrameCut.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="{DisplayName}"
                           Description="Video editor"
                           BackgroundColor="transparent"
@@ -45,10 +45,10 @@
              safe graphics: the program's own folder is closed to other
              programs. -->
         <uap5:Extension Category="windows.appExecutionAlias"
-                        Executable="concat.exe"
+                        Executable="FrameCut.exe"
                         EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias>
-            <uap5:ExecutionAlias Alias="concat.exe" />
+            <uap5:ExecutionAlias Alias="FrameCut.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>
       </Extensions>

@@ -44,7 +44,7 @@ $installed = Get-AppxPackage -Name $identity.Name
 if (-not $installed) { throw "the package is not installed" }
 Write-Host "  $($installed.InstallLocation)"
 
-$alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\concat.exe"
+$alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\FrameCut.exe"
 if (-not (Get-Item $alias -ErrorAction SilentlyContinue)) { throw "there is no concat command at $alias" }
 
 function Expect-Ok($argument, $seconds) {

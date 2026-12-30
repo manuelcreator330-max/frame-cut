@@ -445,7 +445,7 @@ jobs:
           "$dir\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       # ONNX Runtime on Windows: Microsoft's shared build, linked
-      # dynamically, and onnxruntime.dll shipped beside concat.exe.
+      # dynamically, and onnxruntime.dll shipped beside FrameCut.exe.
       #
       # Left to itself ort-sys links pyke's static build into concat.exe,
       # and that build is compiled for Haswell from end to end: BMI2
@@ -1024,13 +1024,13 @@ jobs:
           $name = "Frame-Cut-$env:VERSION-windows-${{ matrix.arch }}"
           $dir = "stage\$name"
           New-Item -ItemType Directory -Force $dir | Out-Null
-          Copy-Item "src\target\${{ matrix.target }}\app\concat.exe" $dir
+          Copy-Item "src\target\${{ matrix.target }}\app\concat.exe" "$dir\FrameCut.exe"
           Copy-Item "$env:FFMPEG_DIR\bin\*.dll" $dir
           Copy-Item "$env:ORT_DIR\lib\*.dll" $dir
           # whisper's DLLs and its CPU modules, one per x86_64 generation
           # (the job's `env` says why), from the bin\ whisper-rs-sys
           # installed them to; see the Linux stage for why not from beside
-          # the program. Beside concat.exe Windows finds the DLLs and
+          # the program. Beside FrameCut.exe Windows finds the DLLs and
           # concat-speech's `cpu_backend` the modules.
           if ("${{ matrix.ggml }}" -eq "variants") {
             $built = Get-ChildItem "src\target\${{ matrix.target }}\app\build\whisper-rs-sys-*\out\bin\ggml-cpu-x64.dll" |

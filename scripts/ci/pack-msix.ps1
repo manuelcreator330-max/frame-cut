@@ -1,6 +1,6 @@
 # Packs Concat's Windows program as an .msix for the Microsoft Store.
 #
-#   scripts/ci/pack-msix.ps1 -Program <folder with concat.exe> -Version 0.2.15 -Out Concat.msix
+#   scripts/ci/pack-msix.ps1 -Program <folder with FrameCut.exe> -Version 0.2.15 -Out Concat.msix
 #
 # The identity comes from the environment, as Partner Center reserved it:
 #   MSSTORE_IDENTITY_NAME           Package/Identity/Name
@@ -20,7 +20,7 @@ $ErrorActionPreference = "Stop"
 foreach ($name in "MSSTORE_IDENTITY_NAME", "MSSTORE_PUBLISHER", "MSSTORE_PUBLISHER_DISPLAY_NAME") {
   if (-not [Environment]::GetEnvironmentVariable($name)) { throw "$name is not set" }
 }
-if (-not (Test-Path "$Program\concat.exe")) { throw "$Program\concat.exe is not there" }
+if (-not (Test-Path "$Program\FrameCut.exe")) { throw "$Program\FrameCut.exe is not there" }
 
 # The Store takes no version whose first number is 0, keeps the fourth for
 # itself, and only ever moves up. So its first number is Concat's and one

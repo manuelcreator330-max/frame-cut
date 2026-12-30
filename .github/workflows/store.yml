@@ -64,8 +64,8 @@ jobs:
           $files = "$env:RUNNER_TEMP\files"
           $unpack = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/a `"$($msi[0].FullName)`" /qn TARGETDIR=`"$files`""
           if ($unpack.ExitCode -ne 0) { throw "msiexec failed with $($unpack.ExitCode)" }
-          $program = Get-ChildItem $files -Recurse -Filter concat.exe | Select-Object -First 1
-          if (-not $program) { throw "concat.exe is not in the .msi" }
+          $program = Get-ChildItem $files -Recurse -Filter FrameCut.exe | Select-Object -First 1
+          if (-not $program) { throw "FrameCut.exe is not in the .msi" }
           "version=$version" >> $env:GITHUB_OUTPUT
           "program=$($program.DirectoryName)" >> $env:GITHUB_OUTPUT
 

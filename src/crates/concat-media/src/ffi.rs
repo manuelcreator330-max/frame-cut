@@ -254,14 +254,14 @@ pub(crate) fn keep_c_numbers() -> bool {
             log::warn!(
                 target: "ffmpeg",
                 "this process's number format had been switched to {found:?} for decimals by \
-                 something loaded into Concat, and could not be set back: FFmpeg will refuse \
+                 something loaded into Frame Cut, and could not be set back: FFmpeg will refuse \
                  every fractional value"
             );
         } else {
             log::warn!(
                 target: "ffmpeg",
                 "this process's number format had been switched to {found:?} for decimals by \
-                 something loaded into Concat; set back, since FFmpeg would refuse every \
+                 something loaded into Frame Cut; set back, since FFmpeg would refuse every \
                  fractional value"
             );
         }

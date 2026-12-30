@@ -37,9 +37,9 @@ AppName=Frame Cut
 AppVersion={#Version}
 AppVerName=Frame Cut {#Version}
 AppPublisher=Frame Mídia
-AppPublisherURL=https://github.com/jub0t/Concat
-AppSupportURL=https://github.com/jub0t/Concat/issues
-AppUpdatesURL=https://github.com/jub0t/Concat/releases
+AppPublisherURL=https://github.com/manuelcreator330-max/frame-cut
+AppSupportURL=https://github.com/manuelcreator330-max/frame-cut
+AppUpdatesURL=https://github.com/manuelcreator330-max/frame-cut/releases
 DefaultDirName={autopf}\Frame Cut
 DefaultGroupName=Frame Cut
 DisableProgramGroupPage=yes
@@ -109,14 +109,14 @@ Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs crea
 Source: "..\icons\concat.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Frame Cut"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"
+Name: "{autoprograms}\Frame Cut"; Filename: "{app}\FrameCut.exe"; IconFilename: "{app}\concat.ico"
 ; The way in when a graphics driver draws the window as coloured squares:
 ; it turns off Settings > General > Draw on the GPU, which that window hides.
-Name: "{autoprograms}\Frame Cut (safe graphics)"; Filename: "{app}\concat.exe"; Parameters: "--software"; IconFilename: "{app}\concat.ico"
-Name: "{autodesktop}\Frame Cut"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Frame Cut (safe graphics)"; Filename: "{app}\FrameCut.exe"; Parameters: "--software"; IconFilename: "{app}\concat.ico"
+Name: "{autodesktop}\Frame Cut"; Filename: "{app}\FrameCut.exe"; IconFilename: "{app}\concat.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\concat.exe"; Description: "{cm:LaunchProgram,Frame Cut}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\FrameCut.exe"; Description: "{cm:LaunchProgram,Frame Cut}"; Flags: nowait postinstall skipifsilent
 
 [CustomMessages]
 ; In English for every language: the vendored translations stay verbatim.

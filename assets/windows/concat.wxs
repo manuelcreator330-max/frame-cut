@@ -29,7 +29,7 @@
 
     <Icon Id="concat.ico" SourceFile="$(var.Root)\assets\icons\concat.ico" />
     <Property Id="ARPPRODUCTICON" Value="concat.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/jub0t/Concat" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/manuelcreator330-max/frame-cut" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Frame Cut" />
@@ -52,7 +52,7 @@
       <Shortcut Id="StartMenuShortcut"
                 Name="Frame Cut"
                 Description="Video editor"
-                Target="[INSTALLFOLDER]concat.exe"
+                Target="[INSTALLFOLDER]FrameCut.exe"
                 WorkingDirectory="INSTALLFOLDER"
                 Icon="concat.ico" />
       <!-- The way in when a graphics driver draws the window as coloured
@@ -61,7 +61,7 @@
       <Shortcut Id="SafeGraphicsShortcut"
                 Name="Frame Cut (safe graphics)"
                 Description="Frame Cut, drawn in software"
-                Target="[INSTALLFOLDER]concat.exe"
+                Target="[INSTALLFOLDER]FrameCut.exe"
                 Arguments="--software"
                 WorkingDirectory="INSTALLFOLDER"
                 Icon="concat.ico" />

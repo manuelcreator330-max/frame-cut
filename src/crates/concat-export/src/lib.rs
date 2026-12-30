@@ -1951,7 +1951,7 @@ fn drawn_on<T>(
     if strict && left_out {
         return Err(
             "this frame has effects or HDR that cannot be drawn now: the graphics \
-             device was lost, and previews are drawn on the CPU without them until Concat \
+             device was lost, and previews are drawn on the CPU without them until Frame Cut \
              restarts"
                 .to_owned(),
         );
@@ -3156,7 +3156,7 @@ impl Device<'_> {
         if self.compositor.left_out() {
             if *self.losses == 0 {
                 return Err(format!(
-                    "Concat draws in software, with no GPU, and the frame at {:.3}s has effects \
+                    "Frame Cut draws in software, with no GPU, and the frame at {:.3}s has effects \
                      or HDR that only the GPU draws; the export stops rather than write it \
                      without them. Hardware acceleration in Settings > General exports it",
                     time.as_f64()
